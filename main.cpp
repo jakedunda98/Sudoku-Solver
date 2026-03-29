@@ -1,107 +1,95 @@
+#include <iostream>
+#include <chrono>
+#include <string>
 #include "SudokuBoard.h"
 #include "Solver.h"
-#include "ConstraintGraph.h"
-
-#include <iostream>
-#include <vector>
-#include <string>
-#include <set>
-
-
-void testConstraintGraph() {
-    ConstraintGraph g;
-
-    
-    const auto& peers = g.getPeers(0);
-    std::set<int> unique(peers.begin(), peers.end());
-
-    std::cout << "\n[Graph Test] Cell 0 peer count (unique): " << unique.size() << "\n";
-    std::cout << "Expected: 20\n";
-
-    if (unique.size() == 20) std::cout << "Status: PASS\n";
-    else std::cout << "Status: FAIL\n";
-}
-
-// convert 81 char puzzle to a string 9x9 grid 
-std::vector<std::vector<int>> stringToBoard(const std::string& s) {
-    std::vector<std::vector<int>> b(9, std::vector<int>(9, 0));
-    for (int i = 0; i < 81; i++) {
-        char ch = s[i];
-        b[i / 9][i % 9] = ch - '0'; 
-    }
-    return b;
-}
-
-
-struct TestCase {
-    int number;
-    std::string description;
-    std::string puzzle81;
-    bool expectSolution; 
-};
+#include "PuzzleGenerator.h"
 
 int main() {
-// 81 characters puzzles that change into 9x9 grids.
-    std::vector<TestCase> tests = {
-        {1, "Baseline solvable puzzle",
-         "530070000600195000098000060800060003400803001700020006060000280000419005000080079",
-         true},
+    PuzzleGenerator generator;
 
-        {2, "Already solved puzzle",
-         "534678912672195348198342567859761423426853791713924856961537284287419635345286179",
-         true},
+    // Generate and solve 5 normal puzzles
+    for (int i = 1; i <= 5; i++) {
+        int requestedDifficulty;
 
-        {8, "Medium puzzle",
-         "000000907000420180000705026100904000050000040000507009920108000034059000507000000",
-         true},
-
-        {11, "Hard puzzle",
-         "100007090030020008009600500005300900010080002600004000300000010040000007007000300",
-         true},
-
-        {21, "Invalid column duplicate",
-         "530070000600195000098000060800060003400803001700020006060000280000419005000080059",
-         false}
-    };
-
-    int passed = 0;
-
-    for (const auto& t : tests) {
-
-        std::cout << "\n====================================\n";
-        std::cout << "Test " << t.number << ": " << t.description << "\n";
-
-        SudokuBoard board;
-        board.loadBoard(stringToBoard(t.puzzle81));
-
-        std::cout << "\nOriginal Board:\n";
-        board.printBoard();
-
-        Solver solver(board);
-        bool solved = solver.solve();
-
-        std::cout << "\nExpected: "
-                  << (t.expectSolution ? "SOLVES" : "NO SOLUTION") << "\n";
-
-        std::cout << "Actual:   "
-                  << (solved ? "SOLVES" : "NO SOLUTION") << "\n";
-
-        if (solved) {
-            std::cout << "\nSolved Board:\n";
-            board.printBoard();
+        if (i == 1 || i == 2) {
+            requestedDifficulty = 1; // Easy
+        } else if (i == 3 || i == 4) {
+            requestedDifficulty = 2; // Medium
         } else {
-            std::cout << "\nNo solution found.\n";
+            requestedDifficulty = 3; // Hard
         }
 
-        bool ok = (solved == t.expectSolution);
+        SudokuBoard puzzle = generator.generatePuzzle(requestedDifficulty);
+        std::string label = generator.classifyPuzzle(puzzle);
 
-        std::cout << "\nStatus: " << (ok ? "PASS" : "FAIL") << "\n";
+        std::cout << "\n=====================================\n";
+        std::cout << "Generated Puzzle #" << i << "\n";
+        std::cout << "Label: " << label << "\n";
+        std::cout << "=====================================\n";
 
-        if (ok) passed++;
+        puzzle.printBoard();
+
+        SudokuBoard solvedBoard = puzzle;
+        Solver solver;
+
+        auto start = std::chrono::high_resolution_clock::now();
+        bool solved = solver.solve(solvedBoard);
+        auto end = std::chrono::high_resolution_clock::now();
+
+        if (solved) {
+            std::cout << "\nSolved Version:\n";
+            solvedBoard.printBoard();
+        } else {
+            std::cout << "\nThis puzzle is unsolvable.\n";
+        }
+
+        std::cout << "\nStats:\n";
+        std::cout << "Recursive Calls: " << solver.recursiveCalls << "\n";
+        std::cout << "Backtracks: " << solver.backtracks << "\n";
+        std::cout << "Time (ms): "
+                  << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count()
+                  << "\n";
     }
 
-    std::cout << "\n====================================\n";
-    std::cout << "TOTAL PASSED: " << passed << "/" << tests.size() << "\n";
+    // Extra unsolvable puzzle demo
+    std::cout << "\n=====================================\n";
+    std::cout << "Unsolvable Puzzle Demo\n";
+    std::cout << "=====================================\n";
+
+    SudokuBoard badPuzzle = generator.generatePuzzle(2);
+    badPuzzle = generator.makeUnsolvable(badPuzzle);
+
+    std::cout << "Label: Unsolvable\n";
+    badPuzzle.printBoard();
+
+SudokuBoard attempted = badPuzzle;
+Solver badSolver;
+
+auto badStart = std::chrono::high_resolution_clock::now();
+bool validStart = badSolver.isValidBoard(attempted);
+bool solvedBad = false;
+
+if (validStart) {
+    solvedBad = badSolver.solve(attempted);
+}
+
+auto badEnd = std::chrono::high_resolution_clock::now();
+
+  if (!validStart) {
+    std::cout << "\nSolver correctly rejected the puzzle because the starting board is invalid.\n";
+} else if (solvedBad) {
+    std::cout << "\nSolver found a solution:\n";
+    attempted.printBoard();
+} else {
+    std::cout << "\nSolver correctly determined this puzzle is unsolvable.\n";
+}
+    std::cout << "\nStats:\n";
+    std::cout << "Recursive Calls: " << badSolver.recursiveCalls << "\n";
+    std::cout << "Backtracks: " << badSolver.backtracks << "\n";
+    std::cout << "Time (ms): "
+              << std::chrono::duration_cast<std::chrono::milliseconds>(badEnd - badStart).count()
+              << "\n";
 
     return 0;
 }

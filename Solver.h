@@ -2,18 +2,17 @@
 #define SOLVER_H
 
 #include "SudokuBoard.h"
-#include "ConstraintGraph.h"
 
 class Solver {
-private:
-    SudokuBoard& board;
-    ConstraintGraph graph;
-
-    bool solveRecursive();
-
 public:
-    Solver(SudokuBoard& b);
-    bool solve();
+    int recursiveCalls = 0;
+    int backtracks = 0;
+
+    bool solve(SudokuBoard& board);
+    bool isValidBoard(const SudokuBoard& board);
+
+private:
+    bool isValidPlacementIgnoringSelf(const SudokuBoard& board, int row, int col, int num);
 };
 
 #endif

@@ -1,22 +1,20 @@
-#ifndef SUDOKUBOARD_H
-#define SUDOKUBOARD_H
-
-#include <vector>
-#include <iostream>
+#ifndef SUDOKU_BOARD_H
+#define SUDOKU_BOARD_H
 
 class SudokuBoard {
 private:
-    std::vector<std::vector<int>> board;
+    int grid[9][9];
 
 public:
     SudokuBoard();
-    void loadBoard(const std::vector<std::vector<int>>& input);
+
+    void loadFromString(const char* str);
     void printBoard() const;
 
-    bool isValid(int row, int col, int num) const;
-    bool isEmpty(int row, int col) const;
-    void setValue(int row, int col, int num);
     int getValue(int row, int col) const;
+    void setValue(int row, int col, int val);
+
+    bool isSafePlacement(int row, int col, int num) const;
 };
 
 #endif
